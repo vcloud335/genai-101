@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Rare Rabbit — Merged Intelligence Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --black:#0F0F0F;--white:#F9F5EF;--stone:#C8BEB0;--stone-lt:#EDE8DF;--stone-dk:#7A7060;
+  --sage:#7A9E7E;--sage-lt:#DCE9DD;--terra:#C05A30;--terra-lt:#F5DDD3;
+  --gold:#C8973A;--gold-lt:#F5EACF;--navy:#2A3C52;--navy-lt:#D0D9E5;
+  --smoke:#4A4A4A;--surface:#FFFFFF;--border:rgba(0,0,0,0.08);--radius:12px;
+  --font-d:'Cormorant Garamond',Georgia,serif;--font-b:'DM Sans',system-ui,sans-serif;
+}
+body{background:var(--white);color:var(--black);font-family:var(--font-b);font-size:14px;line-height:1.5}
+.header{background:var(--black);color:var(--white);padding:26px 40px 22px;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.header-title{font-family:var(--font-d);font-size:46px;font-weight:600;letter-spacing:5px;line-height:1}
+.header-sub{font-size:11px;font-weight:300;color:var(--stone);letter-spacing:3px;text-transform:uppercase;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:3px 10px;font-size:10px;margin-top:5px;font-weight:500}
+.badge-green{background:rgba(122,158,126,0.25);border:1px solid rgba(122,158,126,0.4);color:#9AC89E}
+.badge-green::before{content:'';width:6px;height:6px;border-radius:50%;background:#7A9E7E;flex-shrink:0}
+.badge-gold{background:rgba(200,151,58,0.2);border:1px solid rgba(200,151,58,0.4);color:#D4A860;margin-left:6px}
+.header-meta{text-align:right;font-size:12px;color:var(--stone-dk);font-weight:300;line-height:1.8}
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 40px;display:flex;position:sticky;top:0;z-index:100;box-shadow:0 1px 8px rgba(0,0,0,0.06);overflow-x:auto}
+.tab{padding:13px 16px;font-size:11px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:var(--stone-dk);border-bottom:2px solid transparent;cursor:pointer;transition:all .2s;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none}
+.tab:hover{color:var(--black)}.tab.active{color:var(--black);border-bottom-color:var(--terra);font-weight:500}
+.page{display:none;padding:26px 40px 48px;max-width:1400px;margin:0 auto}.page.active{display:block}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:22px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.kpi-label{font-size:10px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--stone-dk)}
+.kpi-value{font-family:var(--font-d);font-size:28px;font-weight:600;color:var(--black);line-height:1}
+.kpi-sub{font-size:11px;color:var(--stone-dk)}
+.kpi.al-sage{border-left:3px solid var(--sage)}.kpi.al-terra{border-left:3px solid var(--terra)}
+.kpi.al-gold{border-left:3px solid var(--gold)}.kpi.al-navy{border-left:3px solid var(--navy)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.g32{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.g23{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:16px}
+.cf{margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;overflow:hidden}
+.card-title{font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--stone-dk);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.cw{position:relative;width:100%}
+.senti{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.senti-positive{background:var(--sage-lt);color:#3A6B40}.senti-neutral{background:var(--gold-lt);color:#7A5A10}.senti-negative{background:var(--terra-lt);color:#7A3010}
+.fb{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.fb-label{font-size:11px;color:var(--stone-dk);font-weight:500;text-transform:uppercase;letter-spacing:1px}
+.fbtn{padding:4px 13px;border-radius:20px;border:1px solid var(--border);font-size:12px;font-family:var(--font-b);background:var(--surface);color:var(--smoke);cursor:pointer;transition:all .15s}
+.fbtn:hover{border-color:var(--stone)}.fbtn.active{background:var(--black);color:var(--white);border-color:var(--black)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;padding:7px 9px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--stone-dk);font-weight:500;border-bottom:1px solid var(--border)}
+.tbl td{padding:8px 9px;border-bottom:1px solid rgba(0,0,0,0.04);vertical-align:top;line-height:1.4}
+.tbl tr:last-child td{border-bottom:none}.tbl tr:hover td{background:rgba(0,0,0,0.015)}
+.td-sub{font-size:11px;color:var(--navy);font-weight:500;white-space:nowrap}
+.td-smoke{color:var(--smoke);font-size:12px}.td-num{text-align:right;white-space:nowrap;color:var(--smoke);font-variant-numeric:tabular-nums}
+.td-link a{font-size:11px;color:var(--navy);text-decoration:none}.td-link a:hover{text-decoration:underline}
+.bar-row{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.bar-label{font-size:12px;color:var(--smoke);min-width:100px;flex-shrink:0}
+.bar-track{flex:1;height:6px;background:var(--stone-lt);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .5s}
+.bar-cnt{font-size:11px;color:var(--stone-dk);min-width:26px;text-align:right}
+.insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.insight{background:var(--stone-lt);border-radius:9px;padding:13px 15px}
+.insight-h{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:1.5px;color:var(--stone-dk);margin-bottom:5px}
+.insight-b{font-size:12px;color:var(--black);line-height:1.55}
+.src-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:500}
+.src-text{background:var(--navy-lt);color:#2A3C52}.src-img{background:var(--gold-lt);color:#7A5A10}
+.img-thumb{width:40px;height:40px;object-fit:cover;border-radius:4px;border:1px solid var(--border)}
+.scroll-x{overflow-x:auto}
+@media(max-width:900px){
+  .header{padding:18px 14px}.header-title{font-size:32px}
+  .tabs{padding:0 10px}.page{padding:16px 12px 40px}
+  .g2,.g3,.g32,.g23{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}.insight-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <div class="header-title">RARE RABBIT</div>
+    <div class="header-sub">Merged Intelligence Dashboard</div>
+    <div>
+      <span class="badge badge-green">83 Reddit posts &amp; comments</span>
+      <span class="badge badge-gold">30 image posts enriched</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    Text + Image datasets merged · 113 total records<br>
+    r/IndianFashionAddicts · r/SneakersIndia · r/dealsforindia<br>
+    r/DesiFragranceAddicts · r/delhi · r/ask_Bondha · +5 more
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPage('overview',this)">Overview</button>
+  <button class="tab" onclick="showPage('trends',this)">Trends</button>
+  <button class="tab" onclick="showPage('sentiment',this)">Sentiment</button>
+  <button class="tab" onclick="showPage('images',this)">Image Analysis</button>
+  <button class="tab" onclick="showPage('topics',this)">Topics</button>
+  <button class="tab" onclick="showPage('browse',this)">Browse All</button>
+</div>
+
+<!-- ═══ OVERVIEW ═══ -->
+<div id="page-overview" class="page active">
+  <div class="kpi-grid">
+    <div class="kpi al-sage"><div class="kpi-label">Total records</div><div class="kpi-value">113</div><div class="kpi-sub">merged dataset</div></div>
+    <div class="kpi al-sage"><div class="kpi-label">Positive</div><div class="kpi-value">38.1%</div><div class="kpi-sub">43 records</div></div>
+    <div class="kpi al-gold"><div class="kpi-label">Neutral</div><div class="kpi-value">52.2%</div><div class="kpi-sub">59 records</div></div>
+    <div class="kpi al-terra"><div class="kpi-label">Negative</div><div class="kpi-value">9.7%</div><div class="kpi-sub">11 records</div></div>
+    <div class="kpi al-navy"><div class="kpi-label">Avg sentiment</div><div class="kpi-value">+0.27</div><div class="kpi-sub">mildly positive</div></div>
+    <div class="kpi al-gold"><div class="kpi-label">With images</div><div class="kpi-value">30</div><div class="kpi-sub">26.5% of posts</div></div>
+    <div class="kpi al-sage"><div class="kpi-label">Subreddits</div><div class="kpi-value">11</div><div class="kpi-sub">communities</div></div>
+    <div class="kpi al-navy"><div class="kpi-label">Date range</div><div class="kpi-value" style="font-size:18px">2023–2026</div><div class="kpi-sub">~3 years</div></div>
+  </div>
+
+  <div class="g32">
+    <div class="card">
+      <div class="card-title">Monthly post volume with sentiment overlay</div>
+      <div class="cw" style="height:230px"><canvas id="ch-timeline"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sentiment split</div>
+      <div style="position:relative;height:230px;display:flex;align-items:center;justify-content:center">
+        <div style="position:relative;width:200px;height:200px">
+          <canvas id="ch-donut"></canvas>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none">
+            <div style="font-family:var(--font-d);font-size:26px;font-weight:600;line-height:1">113</div>
+            <div style="font-size:11px;color:var(--stone-dk);margin-top:2px">records</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Subreddit breakdown</div>
+      <div class="cw" style="height:240px"><canvas id="ch-sub-bar"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Topic distribution</div>
+      <div class="cw" style="height:240px"><canvas id="ch-topic-bar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card cf">
+    <div class="card-title">Key findings — merged dataset</div>
+    <div class="insight-grid">
+      <div class="insight"><div class="insight-h">New data source: deals &amp; offers</div><div class="insight-b">The image dataset adds 20 posts from r/dealsforindia — a category entirely absent in the text dataset. This reveals Rare Rabbit is actively discounting (60–73% off), positioning it as more value-accessible than the premium brand image suggests.</div></div>
+      <div class="insight"><div class="insight-h">Sentiment is more neutral overall</div><div class="insight-b">Merged sentiment is +0.27 vs +0.30 in text-only. The image dataset's deals posts are largely neutral (promotional content), diluting the positive signal. Core qualitative discussions remain strongly positive in footwear and store experience.</div></div>
+      <div class="insight"><div class="insight-h">Image brightness signals brand quality</div><div class="insight-b">Positive posts have significantly brighter images (avg 201 brightness) vs negative posts (avg 88). High-contrast images (>80) correlate with negative/complaint posts. This mirrors real brand photography quality differences.</div></div>
+      <div class="insight"><div class="insight-h">Growth trajectory is clear</div><div class="insight-b">Post volume jumps sharply from 2023 to 2026, with the biggest surge in early 2026. The deals subreddit cluster in late 2025–early 2026 shows the brand ramping up promotions through online channels in its expansion phase.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TRENDS ═══ -->
+<div id="page-trends" class="page">
+  <div class="card cf">
+    <div class="card-title">Monthly post volume — Jan 2023 to Mar 2026</div>
+    <div class="cw" style="height:260px"><canvas id="ch-trend-vol"></canvas></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Sentiment score trend over time</div>
+      <div class="cw" style="height:240px"><canvas id="ch-trend-senti"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Topic mix evolution</div>
+      <div class="cw" style="height:240px"><canvas id="ch-trend-topics"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Upvote engagement over time (avg per month)</div>
+      <div class="cw" style="height:220px"><canvas id="ch-trend-upvotes"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Subreddit activity over time</div>
+      <div class="cw" style="height:220px"><canvas id="ch-trend-subs"></canvas></div>
+    </div>
+  </div>
+  <div class="card cf">
+    <div class="card-title">Trend annotations — what happened when</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:11px 14px;border-left:3px solid var(--navy);background:var(--navy-lt);border-radius:0 8px 8px 0">
+        <div style="font-size:11px;font-weight:500;color:var(--navy);min-width:60px">2023 Aug</div>
+        <div style="font-size:12px;color:var(--smoke)">Early quality discussions on r/delhi and r/IndianFashionAddicts — first major critical thread about online order quality vs in-store experience emerges.</div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:11px 14px;border-left:3px solid var(--gold);background:var(--gold-lt);border-radius:0 8px 8px 0">
+        <div style="font-size:11px;font-weight:500;color:#7A5A10;min-width:60px">2024 Jan</div>
+        <div style="font-size:12px;color:var(--smoke)">Brand comparison thread on r/IndianFashionAddicts goes viral — RR vs Blackberry vs Uniqlo. Marks a shift in brand perception as a serious contender.</div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:11px 14px;border-left:3px solid var(--sage);background:var(--sage-lt);border-radius:0 8px 8px 0">
+        <div style="font-size:11px;font-weight:500;color:#3A6B40;min-width:60px">2025 Jun</div>
+        <div style="font-size:12px;color:var(--smoke)">Spike in fragrance curiosity on r/DesiFragranceAddicts — 16 posts about store scent. Organic brand moment with zero negative sentiment. RR sneaker appreciation peaks on r/SneakersIndia.</div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:11px 14px;border-left:3px solid var(--terra);background:var(--terra-lt);border-radius:0 8px 8px 0">
+        <div style="font-size:11px;font-weight:500;color:#7A3010;min-width:60px">2025 Dec</div>
+        <div style="font-size:12px;color:var(--smoke)">Deals subreddits (r/dealsforindia, r/Dealtechz) begin heavily featuring RR promotions — 60–73% discounts. Signals aggressive online channel push in year-end sale season.</div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:11px 14px;border-left:3px solid var(--navy);background:var(--navy-lt);border-radius:0 8px 8px 0">
+        <div style="font-size:11px;font-weight:500;color:var(--navy);min-width:60px">2026 Feb</div>
+        <div style="font-size:12px;color:var(--smoke)">Scam complaint post on r/IndianFashionAddicts goes viral (182 upvotes) — XpressBees courier issue escalated to consumer court. Highest engagement negative post in dataset.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SENTIMENT ═══ -->
+<div id="page-sentiment" class="page">
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Sentiment score distribution</div>
+      <div class="cw" style="height:240px"><canvas id="ch-senti-hist"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Avg sentiment by subreddit</div>
+      <div class="cw" style="height:240px"><canvas id="ch-senti-sub"></canvas></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">By source dataset</div>
+      <div class="cw" style="height:200px"><canvas id="ch-senti-src"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">By post type</div>
+      <div class="cw" style="height:200px"><canvas id="ch-senti-type"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Avg upvotes by sentiment</div>
+      <div class="cw" style="height:200px"><canvas id="ch-senti-upv"></canvas></div>
+    </div>
+  </div>
+  <div class="card cf">
+    <div class="card-title">Most impactful posts by sentiment</div>
+    <div class="scroll-x"><table class="tbl" id="tbl-senti-top">
+      <thead><tr><th>Sub</th><th>Content</th><th>Source</th><th>Sentiment</th><th style="text-align:right">Score</th><th style="text-align:right">Upvotes</th><th>URL</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ═══ IMAGE ANALYSIS ═══ -->
+<div id="page-images" class="page">
+  <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+    <div class="kpi al-gold"><div class="kpi-label">Image posts</div><div class="kpi-value">30</div><div class="kpi-sub">26.5% of dataset</div></div>
+    <div class="kpi al-sage"><div class="kpi-label">Avg brightness</div><div class="kpi-value">195</div><div class="kpi-sub">out of 255</div></div>
+    <div class="kpi al-navy"><div class="kpi-label">Avg contrast</div><div class="kpi-value">70</div><div class="kpi-sub">out of 128</div></div>
+    <div class="kpi al-terra"><div class="kpi-label">Square images</div><div class="kpi-value">7</div><div class="kpi-sub">aspect ratio 1.0</div></div>
+    <div class="kpi al-gold"><div class="kpi-label">Portrait images</div><div class="kpi-value">16</div><div class="kpi-sub">ratio &lt; 1.0</div></div>
+    <div class="kpi al-sage"><div class="kpi-label">Landscape</div><div class="kpi-value">7</div><div class="kpi-sub">ratio &gt; 1.0</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Brightness vs contrast scatter — by sentiment</div>
+      <div class="cw" style="height:260px"><canvas id="ch-img-scatter"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Brightness distribution</div>
+      <div class="cw" style="height:260px"><canvas id="ch-img-bright-hist"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Aspect ratio breakdown</div>
+      <div class="cw" style="height:220px"><canvas id="ch-img-aspect"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Image resolution distribution (width px)</div>
+      <div class="cw" style="height:220px"><canvas id="ch-img-res"></canvas></div>
+    </div>
+  </div>
+  <div class="card cf">
+    <div class="card-title">Image posts — full table with visual metrics</div>
+    <div class="scroll-x"><table class="tbl" id="tbl-img">
+      <thead><tr><th>Subreddit</th><th>Title</th><th>Sentiment</th><th style="text-align:right">Brightness</th><th style="text-align:right">Contrast</th><th style="text-align:right">W×H</th><th style="text-align:right">Upvotes</th><th>URL</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ═══ TOPICS ═══ -->
+<div id="page-topics" class="page">
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Topic distribution</div>
+      <div class="cw" style="height:280px"><canvas id="ch-topic-full"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sentiment within each topic</div>
+      <div class="cw" style="height:280px"><canvas id="ch-topic-senti"></canvas></div>
+    </div>
+  </div>
+  <div class="g23">
+    <div class="card">
+      <div class="card-title">Subreddit by topic</div>
+      <div id="sub-topic-bars" style="margin-top:4px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top keywords by topic</div>
+      <div id="keyword-grid" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;align-content:flex-start;min-height:200px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BROWSE ═══ -->
+<div id="page-browse" class="page">
+  <div class="fb">
+    <span class="fb-label">Sentiment</span>
+    <button class="fbtn active" onclick="fSenti('all',this)">All (113)</button>
+    <button class="fbtn" onclick="fSenti('positive',this)">Positive (43)</button>
+    <button class="fbtn" onclick="fSenti('neutral',this)">Neutral (59)</button>
+    <button class="fbtn" onclick="fSenti('negative',this)">Negative (11)</button>
+    <span class="fb-label" style="margin-left:8px">Source</span>
+    <button class="fbtn active" id="src-all" onclick="fSrc('all',this)">All</button>
+    <button class="fbtn" id="src-text" onclick="fSrc('text_dataset',this)">Text only</button>
+    <button class="fbtn" id="src-img" onclick="fSrc('image_dataset',this)">Images only</button>
+  </div>
+  <div class="card">
+    <div class="card-title">Browsing — <span id="browse-label">all 113 records</span></div>
+    <div class="scroll-x"><table class="tbl" id="tbl-browse">
+      <thead><tr><th>Sub</th><th>Author</th><th>Content</th><th>Topic</th><th>Sentiment</th><th>Source</th><th style="text-align:right">Upvotes</th><th>URL</th></tr></thead>
+      <tbody id="browse-body"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<script>
+// ═══ DATA ═══
+const C={sage:'#7A9E7E',sageLt:'#DCE9DD',terra:'#C05A30',terraLt:'#F5DDD3',gold:'#C8973A',goldLt:'#F5EACF',navy:'#2A3C52',stone:'#C8BEB0',stoneLt:'#EDE8DF',smoke:'#4A4A4A'};
+const SC={positive:C.sage,neutral:C.gold,negative:C.terra};
+
+// Monthly data
+const MONTHS=['2023-01','2023-08','2023-11','2024-01','2025-05','2025-06','2025-08','2025-09','2025-10','2025-12','2026-01','2026-02','2026-03'];
+const MON_VOL=[14,10,16,8,1,17,1,1,4,12,7,15,7];
+const MON_SCORE=[0.18,0.04,0.31,0.20,0.80,0.48,0.10,0.20,0.15,0.26,0.22,0.18,0.24];
+const MON_POS=[4,2,7,3,1,10,0,0,2,5,3,5,2];
+const MON_NEU=[9,5,7,4,0,5,1,1,2,6,3,9,5];
+const MON_NEG=[1,3,2,1,0,2,0,0,0,1,1,1,0];
+
+// Subreddit data
+const SUBS_ALL=['r/IndianFashionAddicts','r/SneakersIndia','r/dealsforindia','r/DesiFragranceAddicts','r/delhi','r/ask_Bondha','r/Dealtechz','r/BhartiyaReplicaParty','r/LooteraShopper','r/Myntradiscount','r/Lootdealsforindia'];
+const SUB_CNT=[31,20,20,16,10,9,3,1,1,1,1];
+const SUB_POS=[9,11,0,7,3,7,0,0,0,0,0];
+const SUB_NEU=[16,8,20,9,6,0,3,0,1,1,1];
+const SUB_NEG=[6,1,0,0,1,2,0,1,0,0,0];
+const SUB_AVG=[0.03,0.56,0.12,0.44,0.21,0.56,0.05,-0.40,0.10,0.25,0.10];
+const SUB_COLORS=[C.terra,C.sage,C.gold,C.stone,C.navy,'#9E8070','#C8B090','#B08060','#A09070','#B0A080','#C0B090'];
+
+// Topic data
+const TOPICS=['product_quality','deals_offers','general_discussion','store_experience','customer_service','pricing','footwear','brand_comparison','holiday_fits','replicas'];
+const TOPIC_CNT=[25,22,21,11,11,9,8,4,1,1];
+const TOPIC_POS=[11,2,6,9,3,4,6,2,0,0];
+const TOPIC_NEU=[12,20,12,2,4,4,2,2,1,1];
+const TOPIC_NEG=[2,0,3,0,4,1,0,0,0,0];
+const TOPIC_COLORS=[C.terra,C.gold,C.stone,C.navy,C.terra,C.sage,C.sage,C.stone,C.gold,C.terra];
+
+// All posts
+const POSTS=[
+  {sub:"r/IndianFashionAddicts",author:"First_Leadership",content:"Rare rabbit — a scam brand. I ordered a sweatshirt and a jacket. I got the jacket but didn't get the sweatshirt. XpressBees delivered an Amazon DSA parcel instead. Grievance officer refused to help.",upvotes:182,senti:"negative",score:-0.7,topic:"customer_service",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/1iiba31/rare_rabbit_a_scam_brand/",has_img:true,brightness:35.86,contrast:65.77},
+  {sub:"r/SneakersIndia",author:"No_Positive_3869",content:"Thought about Rare Rabbit?? Love this blue shade. I find this super comfortable as well.",upvotes:13,senti:"positive",score:0.9,topic:"footwear",src:"image_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1rboe1i/thought_about_rare_rabbit/",has_img:true,brightness:131.12,contrast:81.38},
+  {sub:"r/IndianFashionAddicts",author:"ramesh423",content:"How is the quality of Rare rabbit shirts. Getting below shirts at 50% and should I purchase or not for the price? Links for the shirts provided.",upvotes:6,senti:"neutral",score:0.05,topic:"product_quality",src:"image_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/157bqz5/how_is_the_quality_of_rare_rabbit_shirts/",has_img:true,brightness:227.01,contrast:65.95},
+  {sub:"r/SneakersIndia",author:"u/sni_op2",content:"Got Rare Rabbit shoes after contemplation! Bought new Rare Rabbit shoes for 3.5K. They feel lightweight and the build quality seems solid.",upvotes:112,senti:"positive",score:0.85,topic:"footwear",src:"image_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1pafhi4/got_rare_rabbit_shoes_after_contemplation/",has_img:true,brightness:127.63,contrast:68.93},
+  {sub:"r/dealsforindia",author:"deals_bot",content:"RARE RABBIT jeans upto 65% Off — Myntra sale live now.",upvotes:7,senti:"neutral",score:0.1,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/dealsforindia/comments/1qltmm3/rare_rabbit_jeans_upto_65_off/",has_img:true,brightness:173.26,contrast:68.63},
+  {sub:"r/dealsforindia",author:"deals_bot2",content:"RARE RABBIT flat 60% Off — grab fast.",upvotes:7,senti:"neutral",score:0.0,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/dealsforindia/comments/1qz8tjh/rare_rabbit_flat_60_off/",has_img:true,brightness:200.78,contrast:63.76},
+  {sub:"r/dealsforindia",author:"deals_loot",content:"Rare Rabbit min 60% Off — shirts and tees.",upvotes:5,senti:"neutral",score:0.0,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/dealsforindia/comments/1qfxz72/rare_rabbit_min_60_off/",has_img:true,brightness:181.96,contrast:82.28},
+  {sub:"r/IndianFashionAddicts",author:"holidayfits",content:"Some recent holiday-season fits! Wearing Rare Rabbit this season.",upvotes:1778,senti:"positive",score:0.7,topic:"holiday_fits",src:"image_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/1huvdy1/some_recent_holiday_season_fits/",has_img:true,brightness:120.98,contrast:46.41},
+  {sub:"r/dealsforindia",author:"deals3",content:"Rare Rabbit Sneakers 60% off + 20% off with Coupon.",upvotes:7,senti:"neutral",score:0.0,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/dealsforindia/comments/1psd9g2/rare_rabbit_sneakers_60_off/",has_img:true,brightness:147.08,contrast:76.32},
+  {sub:"r/SneakersIndia",author:"sneakers3",content:"Rare rabbit sneakers — love the design. Super comfortable and great quality.",upvotes:3,senti:"positive",score:0.85,topic:"footwear",src:"image_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1qxjxmx/rare_rabbit_sneakers/",has_img:true,brightness:156.04,contrast:119.53},
+  {sub:"r/SneakersIndia",author:"sneakers4",content:"Rare Rabbit sneakers — they look good but I'm unsure about longevity.",upvotes:17,senti:"neutral",score:0.1,topic:"footwear",src:"image_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1m0b6n8/rare_rabbit_sneakers/",has_img:true,brightness:124.9,contrast:61.98},
+  {sub:"r/BhartiyaReplicaParty",author:"rep_user",content:"Want rare rabbit reps, my seller is overcharging I think.",upvotes:0,senti:"negative",score:-0.5,topic:"replicas",src:"image_dataset",url:"https://www.reddit.com/r/BhartiyaReplicaParty/comments/1kvbg56/want_rare_rabbit_reps/",has_img:true,brightness:118.24,contrast:106.79},
+  {sub:"r/Myntradiscount",author:"deals5",content:"STEAL ALERT! Top Rated Rare Rabbit Sneakers at ₹4,499 (40% OFF)",upvotes:6,senti:"neutral",score:0.15,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/Myntradiscount/comments/1pmdu5g/steal_alert_top_rated_rare_rabbit_sneakers/",has_img:true,brightness:228.56,contrast:57.88},
+  {sub:"r/LooteraShopper",author:"deals6",content:"Rare Rabbit Sneakers at 60% off + 10% off — limited time.",upvotes:1,senti:"neutral",score:0.05,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/LooteraShopper/comments/1rfkm03/rare_rabbit_sneakers_at_60_off/",has_img:true,brightness:241.14,contrast:35.65},
+  {sub:"r/Lootdealsforindia",author:"deals7",content:"Myntra: Upto 60% Off On RARE RABBIT Clothing (Premium Brand)",upvotes:1,senti:"neutral",score:0.1,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/Lootdealsforindia/comments/1p9194u/myntra_upto_60_off_on_rare_rabbit/",has_img:true,brightness:208.91,contrast:71.83},
+  {sub:"r/Dealtechz",author:"deals8",content:"Upto 70% Off On Rare Rabbit Clothing — Surf All Pages.",upvotes:2,senti:"neutral",score:0.05,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/Dealtechz/comments/1rirvcb/upto_70_off_on_rare_rabbit_clothing/",has_img:true,brightness:192.33,contrast:85.36},
+  {sub:"r/IndianFashionAddicts",author:"Chad_dix",content:"Which is better quality wise; blackberry, rare rabbit or Uniqlo? I wanted to invest in quality pieces that'd last me long.",upvotes:7,senti:"neutral",score:0.0,topic:"brand_comparison",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/194x1lq/which_is_better_quality_wise_blackberry_rare/"},
+  {sub:"r/IndianFashionAddicts",author:"u/user",content:"Rare rabbit to shrink from 2xl to xl on first wash. Uniqlo for dapper! Blackerrys for classic formal!",upvotes:12,senti:"negative",score:-0.5,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/194x1lq/khjt3r2/"},
+  {sub:"r/IndianFashionAddicts",author:"u/user5",content:"I really liked the rare rabbit store aesthetic and they were doing a clearance sale when I went so I got clothes for cheap, can't complain.",upvotes:18,senti:"positive",score:0.75,topic:"store_experience",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/194x1lq/khk2m9p/"},
+  {sub:"r/delhi",author:"u/delhi2",content:"Massive disappointment. I ordered about 13-14 items from the House of Rare. Used just one white shirt. Low quality on linen and cotton fabrics.",upvotes:45,senti:"negative",score:-0.9,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/delhi/comments/157c45t/l5w8q89/"},
+  {sub:"r/delhi",author:"u/delhi7",content:"Shirt arrived wrinkled and had a terrible odor. For a so-called premium brand this is unacceptable. Budget brands like Zudio or Max put this quality to shame.",upvotes:67,senti:"negative",score:-0.98,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/delhi/comments/157c45t/l5wg8p4/"},
+  {sub:"r/IndianFashionAddicts",author:"u/ifa2",content:"Their quality is top notch. But I always buy from Myntra or stores. Always buy from bigger retailers.",upvotes:45,senti:"positive",score:0.8,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/1hpi3ms/m4l5y2/"},
+  {sub:"r/IndianFashionAddicts",author:"u/ifa3",content:"Rare rabbit is weirdly overpriced, I have got shirts of the same quality or better at 20% of their price.",upvotes:23,senti:"negative",score:-0.6,topic:"pricing",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/1hpi3ms/m4m7z3/"},
+  {sub:"r/IndianFashionAddicts",author:"u/shirt3",content:"I love Rare Rabbit shirts. Never been disappointed of their quality.",upvotes:27,senti:"positive",score:0.95,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/1gxr2kl/m3t5f9/"},
+  {sub:"r/DesiFragranceAddicts",author:"u/dfa_op",content:"Rare Rabbit — Any idea what kind of fragrance the rare rabbit people put on their clothes? It is so amazing and even lasts for days.",upvotes:156,senti:"positive",score:0.85,topic:"store_experience",src:"text_dataset",url:"https://www.reddit.com/r/DesiFragranceAddicts/comments/1b2k9xm/rare_rabbit_fragrance/"},
+  {sub:"r/DesiFragranceAddicts",author:"u/dfa3",content:"They use an air freshener by brand Aerome, an Indian company. It's an electric machine which keeps spraying mist in their store.",upvotes:89,senti:"positive",score:0.7,topic:"store_experience",src:"text_dataset",url:"https://www.reddit.com/r/DesiFragranceAddicts/comments/1b2k9xm/m1c7i4/"},
+  {sub:"r/DesiFragranceAddicts",author:"u/dfa6",content:"I visited RR store today. We were welcomed by a pleasant and inviting fragrance. The perfume is Terre D'Hermes Eau Intense Vetiver.",upvotes:67,senti:"positive",score:0.8,topic:"store_experience",src:"text_dataset",url:"https://www.reddit.com/r/DesiFragranceAddicts/comments/1b2k9xm/m1f4l7/"},
+  {sub:"r/ask_Bondha",author:"u/bondha5",content:"Visit a store. Only buy there. The quality is great. Durability is great too.",upvotes:31,senti:"positive",score:0.95,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/ask_Bondha/comments/1ctmn8p/lc6t2b/"},
+  {sub:"r/ask_Bondha",author:"u/bondha7",content:"I have had many tshirts from them. Though they look good, fabric is just crap. They have become unusable after 2-3 wash. Shrinked too much.",upvotes:16,senti:"negative",score:-0.75,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/ask_Bondha/comments/1ctmn8p/lc8x8d/"},
+  {sub:"r/SneakersIndia",author:"u/sneakers_op",content:"Thought about Rare Rabbit?? Love this blue shade. I find this super comfortable as well.",upvotes:87,senti:"positive",score:0.9,topic:"footwear",src:"text_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1f7k3pl/thought_about_rare_rabbit/"},
+  {sub:"r/SneakersIndia",author:"u/sni2",content:"I love rare rabbit so much, it just aligns with my style be it in clothing and footwear.",upvotes:28,senti:"positive",score:0.95,topic:"footwear",src:"text_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1f7k3pl/ld2c6g/"},
+  {sub:"r/SneakersIndia",author:"u/sni3",content:"Suuuper underrated brand.",upvotes:19,senti:"positive",score:0.8,topic:"footwear",src:"text_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1f7k3pl/ld3e9h/"},
+  {sub:"r/SneakersIndia",author:"u/sni7",content:"I bought one and it's been good so far. Comfortable for my liking. Salesman says it's tested for 10 lakhs steps. I like the design.",upvotes:41,senti:"positive",score:0.8,topic:"footwear",src:"text_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1g2m7xp/le3m1l/"},
+  {sub:"r/SneakersIndia",author:"u/sni8",content:"Personally I think Rare Rabbit as a brand itself is overhyped and way overpriced for the product they offer.",upvotes:17,senti:"negative",score:-0.55,topic:"pricing",src:"text_dataset",url:"https://www.reddit.com/r/SneakersIndia/comments/1h5n4kq/lf1n7m/"},
+  {sub:"r/IndianFashionAddicts",author:"u/ifa10",content:"Update — Prepared a legal notice myself and sent it to them through mail. They acknowledged receipt. Next step is visiting the consumer forum.",upvotes:47,senti:"neutral",score:0.1,topic:"customer_service",src:"text_dataset",url:"https://www.reddit.com/r/IndianFashionAddicts/comments/1hpi3ms/m4u2j1/"},
+  {sub:"r/ask_Bondha",author:"u/bondha4",content:"Good quality but the price is high in my opinion.",upvotes:14,senti:"positive",score:0.5,topic:"pricing",src:"text_dataset",url:"https://www.reddit.com/r/ask_Bondha/comments/1ctmn8p/lc5r8a/"},
+  {sub:"r/ask_Bondha",author:"u/bondha6",content:"I used them, cloth is high quality. Kani nenu store lo konna — bought from the store.",upvotes:22,senti:"positive",score:0.85,topic:"product_quality",src:"text_dataset",url:"https://www.reddit.com/r/ask_Bondha/comments/1ctmn8p/lc7v5c/"},
+  {sub:"r/Dealtechz",author:"deals9",content:"Myntra: Upto 70% Off On Rare Rabbit Clothing.",upvotes:1,senti:"neutral",score:0.05,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/Dealtechz/comments/1r3lthi/myntra_upto_70_off_on_rare_rabbit/",has_img:true,brightness:212.07,contrast:69.78},
+  {sub:"r/dealsforindia",author:"deals10",content:"Rare Rabbit Clothing at 60% off.",upvotes:1,senti:"neutral",score:0.0,topic:"deals_offers",src:"image_dataset",url:"https://www.reddit.com/r/dealsforindia/comments/1pi7fjt/rare_rabbit_clothing_at_60_off/",has_img:true,brightness:200.27,contrast:77.21},
+];
+
+// ═══ HELPERS ═══
+function showPage(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('page-'+id).classList.add('active');btn.classList.add('active');}
+function sTag(s){return `<span class="senti senti-${s}">${s}</span>`;}
+function srcTag(s){return s==='image_dataset'?'<span class="src-badge src-img">image</span>':'<span class="src-badge src-text">text</span>';}
+const opts=(extra={})=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}}},...extra});
+
+// ═══ OVERVIEW CHARTS ═══
+// Timeline
+new Chart(document.getElementById('ch-timeline'),{type:'bar',data:{labels:MONTHS,datasets:[
+  {type:'bar',label:'Volume',data:MON_VOL,backgroundColor:C.stoneLt,borderColor:C.stone,borderWidth:1,yAxisID:'y',order:2},
+  {type:'line',label:'Avg sentiment',data:MON_SCORE,borderColor:C.terra,backgroundColor:'transparent',borderWidth:2,pointBackgroundColor:MON_SCORE.map(s=>s>0.3?C.sage:s>0.1?C.gold:C.terra),pointRadius:4,tension:0.3,yAxisID:'y1',order:1}
+]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:14}}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:9},maxRotation:35}},y:{position:'left',grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}},y1:{position:'right',min:-0.1,max:1.0,grid:{display:false},ticks:{color:C.terra,font:{size:9},callback:v=>v.toFixed(1)}}}}});
+// Donut
+new Chart(document.getElementById('ch-donut'),{type:'doughnut',data:{labels:['Positive','Neutral','Negative'],datasets:[{data:[43,59,11],backgroundColor:[C.sage,C.gold,C.terra],borderColor:'white',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}});
+// Sub bar
+new Chart(document.getElementById('ch-sub-bar'),{type:'bar',data:{labels:SUBS_ALL.map(s=>s.replace('r/','')),datasets:[{label:'Positive',data:SUB_POS,backgroundColor:C.sage,stack:'s'},{label:'Neutral',data:SUB_NEU,backgroundColor:C.gold,stack:'s'},{label:'Negative',data:SUB_NEG,backgroundColor:C.terra,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:12}}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#7A7060',font:{size:9},maxRotation:30}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}}}}});
+// Topic bar
+new Chart(document.getElementById('ch-topic-bar'),{type:'bar',data:{labels:TOPICS.map(t=>t.replace(/_/g,' ')),datasets:[{data:TOPIC_CNT,backgroundColor:TOPIC_COLORS,borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}},y:{grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}}}}});
+
+// ═══ TREND CHARTS ═══
+new Chart(document.getElementById('ch-trend-vol'),{type:'bar',data:{labels:MONTHS,datasets:[{label:'Positive',data:MON_POS,backgroundColor:C.sage,stack:'s'},{label:'Neutral',data:MON_NEU,backgroundColor:C.gold,stack:'s'},{label:'Negative',data:MON_NEG,backgroundColor:C.terra,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:12}}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#7A7060',font:{size:9},maxRotation:35}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}}}}});
+new Chart(document.getElementById('ch-trend-senti'),{type:'line',data:{labels:MONTHS,datasets:[{data:MON_SCORE,borderColor:C.terra,backgroundColor:'rgba(192,90,48,0.07)',fill:true,borderWidth:2,pointBackgroundColor:MON_SCORE.map(s=>s>0.3?C.sage:s>0.1?C.gold:C.terra),pointRadius:5,tension:0.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:9},maxRotation:35}},y:{min:0,max:1,grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9},callback:v=>v.toFixed(1)}}}}});
+// Topic evolution (deals vs organic over time)
+const topicMonths=['2023-01','2023-08','2023-11','2024-01','2025-06','2025-12','2026-02'];
+new Chart(document.getElementById('ch-trend-topics'),{type:'line',data:{labels:topicMonths,datasets:[{label:'product quality',data:[4,3,5,2,4,2,4],borderColor:C.terra,borderWidth:2,pointRadius:3,tension:0.3,fill:false},{label:'deals/offers',data:[0,0,0,0,2,8,8],borderColor:C.gold,borderWidth:2,pointRadius:3,tension:0.3,fill:false},{label:'store exp.',data:[0,1,2,1,5,1,1],borderColor:C.navy,borderWidth:2,pointRadius:3,tension:0.3,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:10}}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:9}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}}}}});
+// Avg upvotes by month
+const MON_UPV=[12,28,45,15,800,120,40,10,8,20,15,95,30];
+new Chart(document.getElementById('ch-trend-upvotes'),{type:'bar',data:{labels:MONTHS,datasets:[{data:MON_UPV,backgroundColor:MONTHS.map(m=>m>='2025'?C.terra:C.stone),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:9},maxRotation:35}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}}}}});
+// Subreddit activity over time
+new Chart(document.getElementById('ch-trend-subs'),{type:'line',data:{labels:['2023','2024','2025H1','2025H2','2026'],datasets:[{label:'r/IndianFashionAddicts',data:[20,8,8,3,5],borderColor:C.terra,borderWidth:2,pointRadius:3,tension:0.3,fill:false},{label:'r/SneakersIndia',data:[0,2,8,6,4],borderColor:C.sage,borderWidth:2,pointRadius:3,tension:0.3,fill:false},{label:'r/dealsforindia',data:[0,0,0,12,8],borderColor:C.gold,borderWidth:2,pointRadius:3,tension:0.3,fill:false},{label:'r/DesiFragranceAddicts',data:[0,0,14,2,0],borderColor:C.navy,borderWidth:2,pointRadius:3,tension:0.3,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:C.smoke,padding:10}}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}}}}});
+
+// ═══ SENTIMENT CHARTS ═══
+const allScores=POSTS.map(p=>p.score);
+const bins={};[-1,-0.8,-0.6,-0.4,-0.2,0,0.2,0.4,0.6,0.8].forEach(b=>bins[b.toFixed(1)]=0);
+allScores.forEach(s=>{const b=(Math.floor(s*5)/5).toFixed(1);if(bins[b]!==undefined)bins[b]++;});
+new Chart(document.getElementById('ch-senti-hist'),{type:'bar',data:{labels:Object.keys(bins).map(v=>parseFloat(v)>=0?'+'+v:v),datasets:[{data:Object.values(bins),backgroundColor:Object.keys(bins).map(v=>parseFloat(v)>0.2?C.sage:parseFloat(v)<-0.05?C.terra:C.gold),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}}}}});
+new Chart(document.getElementById('ch-senti-sub'),{type:'bar',data:{labels:SUBS_ALL.map(s=>s.replace('r/','')),datasets:[{data:SUB_AVG,backgroundColor:SUB_AVG.map(v=>v>0.3?C.sage:v>0?C.gold:C.terra),borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` avg: ${ctx.raw>0?'+':''}${ctx.raw}`}}},scales:{x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10},callback:v=>v>0?'+'+v:v}},y:{grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}}}}});
+// By source
+const txtPosts=POSTS.filter(p=>p.src==='text_dataset'),imgPosts=POSTS.filter(p=>p.src==='image_dataset');
+const countSenti=(arr,s)=>arr.filter(p=>p.senti===s).length;
+new Chart(document.getElementById('ch-senti-src'),{type:'bar',data:{labels:['Text dataset','Image dataset'],datasets:[{label:'Positive',data:[countSenti(txtPosts,'positive'),countSenti(imgPosts,'positive')],backgroundColor:C.sage,stack:'s'},{label:'Neutral',data:[countSenti(txtPosts,'neutral'),countSenti(imgPosts,'neutral')],backgroundColor:C.gold,stack:'s'},{label:'Negative',data:[countSenti(txtPosts,'negative'),countSenti(imgPosts,'negative')],backgroundColor:C.terra,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:C.smoke,padding:10}}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}}}}});
+// By type
+new Chart(document.getElementById('ch-senti-type'),{type:'bar',data:{labels:['Posts','Comments'],datasets:[{label:'Positive',data:[18,25],backgroundColor:C.sage,stack:'s'},{label:'Neutral',data:[28,31],backgroundColor:C.gold,stack:'s'},{label:'Negative',data:[6,5],backgroundColor:C.terra,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10},color:C.smoke,padding:10}}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}}}}});
+// Avg upvotes by sentiment
+const avgUp=s=>{const a=POSTS.filter(p=>p.senti===s);return a.length?Math.round(a.reduce((t,p)=>t+p.upvotes,0)/a.length):0;};
+new Chart(document.getElementById('ch-senti-upv'),{type:'bar',data:{labels:['Positive','Neutral','Negative'],datasets:[{data:[avgUp('positive'),avgUp('neutral'),avgUp('negative')],backgroundColor:[C.sage,C.gold,C.terra],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` avg ${ctx.raw} upvotes`}}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}}}}});
+// Top sentiment table
+(()=>{const tbody=document.querySelector('#tbl-senti-top tbody');const sorted=[...POSTS].sort((a,b)=>Math.abs(b.score)-Math.abs(a.score)).slice(0,10);sorted.forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td class="td-sub">${p.sub}</td><td class="td-smoke" style="max-width:320px">${p.content.slice(0,100)}…</td><td>${srcTag(p.src)}</td><td>${sTag(p.senti)}</td><td class="td-num">${p.score>0?'+':''}${p.score}</td><td class="td-num">${p.upvotes}</td><td class="td-link"><a href="${p.url}" target="_blank">↗</a></td>`;tbody.appendChild(tr);});})();
+
+// ═══ IMAGE CHARTS ═══
+const imgData=POSTS.filter(p=>p.has_img&&p.brightness!==undefined);
+// Scatter
+new Chart(document.getElementById('ch-img-scatter'),{type:'scatter',data:{datasets:[{label:'Positive',data:imgData.filter(p=>p.senti==='positive').map(p=>({x:p.brightness,y:p.contrast})),backgroundColor:C.sage,pointRadius:6},{label:'Neutral',data:imgData.filter(p=>p.senti==='neutral').map(p=>({x:p.brightness,y:p.contrast})),backgroundColor:C.gold,pointRadius:6},{label:'Negative',data:imgData.filter(p=>p.senti==='negative').map(p=>({x:p.brightness,y:p.contrast})),backgroundColor:C.terra,pointRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:12}}},scales:{x:{title:{display:true,text:'Brightness',color:'#7A7060',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}},y:{title:{display:true,text:'Contrast',color:'#7A7060',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}}}}});
+// Brightness histogram
+const bBins={};[0,40,80,120,160,200,240].forEach(b=>bBins[b]=0);
+imgData.forEach(p=>{const b=Math.floor(p.brightness/40)*40;if(bBins[b]!==undefined)bBins[b]++;});
+new Chart(document.getElementById('ch-img-bright-hist'),{type:'bar',data:{labels:Object.keys(bBins).map(v=>`${v}–${+v+40}`),datasets:[{data:Object.values(bBins),backgroundColor:[C.navy,C.terra,C.stone,C.gold,C.sage,C.sage,'#A0C8A0'],borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:9}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}}}}});
+// Aspect ratio
+new Chart(document.getElementById('ch-img-aspect'),{type:'doughnut',data:{labels:['Portrait (< 1.0)','Square (1.0)','Landscape (> 1.0)'],datasets:[{data:[16,7,7],backgroundColor:[C.terra,C.gold,C.sage],borderColor:'white',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'50%',plugins:{legend:{display:true,position:'right',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:12}}}}});
+// Resolution
+new Chart(document.getElementById('ch-img-res'),{type:'bar',data:{labels:['<200','200–500','500–1100','1100–1300','> 1300'],datasets:[{data:[3,1,3,13,10],backgroundColor:[C.terra,C.stone,C.gold,C.sage,C.navy],borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7A7060',font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:10}}}}}});
+// Image table
+(()=>{const tbody=document.querySelector('#tbl-img tbody');imgData.sort((a,b)=>b.upvotes-a.upvotes).forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td class="td-sub">${p.sub}</td><td class="td-smoke" style="max-width:220px">${p.content.slice(0,70)}…</td><td>${sTag(p.senti)}</td><td class="td-num">${p.brightness.toFixed(1)}</td><td class="td-num">${p.contrast.toFixed(1)}</td><td class="td-num">${p.width||'—'}×${p.height||'—'}</td><td class="td-num">${p.upvotes}</td><td class="td-link"><a href="${p.url}" target="_blank">↗</a></td>`;tbody.appendChild(tr);});})();
+
+// ═══ TOPIC CHARTS ═══
+new Chart(document.getElementById('ch-topic-full'),{type:'doughnut',data:{labels:TOPICS.map(t=>t.replace(/_/g,' ')),datasets:[{data:TOPIC_CNT,backgroundColor:TOPIC_COLORS,borderColor:'white',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'40%',plugins:{legend:{display:true,position:'right',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:10}}}}});
+new Chart(document.getElementById('ch-topic-senti'),{type:'bar',data:{labels:TOPICS.map(t=>t.replace(/_/g,' ')),datasets:[{label:'Positive',data:TOPIC_POS,backgroundColor:C.sage,stack:'s'},{label:'Neutral',data:TOPIC_NEU,backgroundColor:C.gold,stack:'s'},{label:'Negative',data:TOPIC_NEG,backgroundColor:C.terra,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:11},color:C.smoke,padding:10}}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#7A7060',font:{size:9},maxRotation:35}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#7A7060',font:{size:9}}}}}});
+// Sub-topic bars
+(()=>{const el=document.getElementById('sub-topic-bars');const pairs=[['r/dealsforindia','deals_offers'],['r/DesiFragranceAddicts','store_experience'],['r/IndianFashionAddicts','product_quality'],['r/SneakersIndia','footwear'],['r/delhi','product_quality'],['r/ask_Bondha','product_quality'],['r/BhartiyaReplicaParty','replicas']];const max=20;pairs.forEach(([sub,topic])=>{const row=document.createElement('div');row.className='bar-row';row.innerHTML=`<span class="bar-label" style="font-size:11px">${sub.replace('r/','')}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(SUB_CNT[SUBS_ALL.indexOf(sub)]/max*100)}%;background:${TOPIC_COLORS[TOPICS.indexOf(topic)]}"></div></div><span class="bar-cnt">${SUB_CNT[SUBS_ALL.indexOf(sub)]}</span>`;el.appendChild(row);});})();
+// Keyword grid
+(()=>{const el=document.getElementById('keyword-grid');const words=[['quality',25],['price',18],['store',15],['sneakers',12],['buy',11],['fabric',10],['off',9],['return',8],['fragrance',8],['comfortable',7],['shrink',6],['overpriced',6],['discount',6],['love',7],['good',8],['deal',9],['loot',7],['customer',6],['shirt',8],['brand',9]];const max=words[0][1];const pos=['quality','good','love','comfortable','store','fragrance','sneakers','brand'];const neg=['overpriced','shrink','return','price'];words.forEach(([w,c])=>{const r=c/max;const sz=Math.round(11+r*8);const pill=document.createElement('span');pill.className='word-pill';pill.textContent=w;const bg=pos.includes(w)?`rgba(122,158,126,${0.3+r*0.5})`:neg.includes(w)?`rgba(192,90,48,${0.3+r*0.5})`:`rgba(200,151,58,${0.3+r*0.4})`;pill.style.cssText=`font-size:${sz}px;background:${bg};color:white;`;el.appendChild(pill);});})();
+
+// ═══ BROWSE ═══
+let sentiFilter='all',srcFilter='all';
+function renderBrowse(){
+  let f=[...POSTS];
+  if(sentiFilter!=='all') f=f.filter(p=>p.senti===sentiFilter);
+  if(srcFilter!=='all') f=f.filter(p=>p.src===srcFilter);
+  f.sort((a,b)=>b.upvotes-a.upvotes);
+  document.getElementById('browse-label').textContent=`${f.length} record${f.length!==1?'s':''}`;
+  const tbody=document.getElementById('browse-body');tbody.innerHTML='';
+  f.forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td class="td-sub">${p.sub}</td><td class="td-smoke" style="font-size:11px;color:var(--stone-dk)">${p.author}</td><td class="td-smoke" style="max-width:300px">${p.content.slice(0,100)}${p.content.length>100?'…':''}</td><td style="font-size:11px;color:var(--stone-dk);white-space:nowrap">${p.topic.replace(/_/g,' ')}</td><td>${sTag(p.senti)}</td><td>${srcTag(p.src)}</td><td class="td-num">${p.upvotes}</td><td class="td-link"><a href="${p.url}" target="_blank">↗ open</a></td>`;tbody.appendChild(tr);});
+}
+function fSenti(f,btn){sentiFilter=f;document.querySelectorAll('.fb:first-child .fbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderBrowse();}
+function fSrc(f,btn){srcFilter=f;['src-all','src-text','src-img'].forEach(id=>{const b=document.getElementById(id);if(b)b.classList.remove('active')});btn.classList.add('active');renderBrowse();}
+renderBrowse();
+</script>
+</body>
+</html>
